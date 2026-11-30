@@ -247,7 +247,7 @@ describe('build output', {
     assert.ok(react.includes('`<Dashboard />`'), 'inline code span mangled')
     assert.match(
       read('docs/angular.md'),
-      /```typescript[\s\S]*?^import \{ NgModule \}/m,
+      /```typescript[\s\S]*?^import \{ DashboardComponent \} from '@uppy\/angular'/m,
     )
     assert.match(
       read('docs/google-drive-picker.md'),
