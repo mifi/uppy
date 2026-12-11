@@ -1559,8 +1559,43 @@ export class Uppy<
     this.emit('complete', result)
   }
 
+  /** Uploads started with no files (e.g. a Transloadit `alwaysRunAssembly`). */
+  #emptyUploads = new Set<string>()
+
+  /**
+   * Whether this `complete` result ends the upload session with every file
+   * uploaded. `complete` fires per upload, so a single-file retry can complete
+   * while other uploads still run. Only meaningful inside a `complete`
+   * listener: afterwards, an upload started with no files no longer counts.
+   *
+   * @experimental Added for Dashboard's `closeAfterFinish` and Form's
+   * `submitOnSuccess`: it may change incompatibly, also in minor releases.
+   */
+  isUploadSessionComplete({
+    successful,
+    failed,
+    uploadID,
+  }: UploadResult<M, B>): boolean {
+    const uploaded = new Set(successful?.map((file) => file.id))
+    return (
+      !failed?.length &&
+      // Nothing uploaded: cancelled, or superseded by a retry.
+      (!!successful?.length ||
+        (uploadID != null && this.#emptyUploads.has(uploadID))) &&
+      Object.keys(this.getState().currentUploads).length === 0 &&
+      this.getFiles().every(
+        (file) =>
+          // An uploader may resolve without emitting upload-success.
+          (file.progress.uploadComplete || uploaded.has(file.id)) &&
+          !file.error &&
+          !file.progress.postprocess,
+      )
+    )
+  }
+
   cancelAll(): void {
     this.emit('cancel-all')
+    this.#emptyUploads.clear()
 
     const { files } = this.getState()
 
@@ -2268,6 +2303,7 @@ export class Uppy<
     const uploadID = nanoid()
 
     this.emit('upload', uploadID, this.getFilesByIds(fileIDs))
+    if (fileIDs.length === 0) this.#emptyUploads.add(uploadID)
 
     // A file belongs to one upload at a time. A retried file may still be
     // listed in its earlier upload if that one is still running: move it here,
@@ -2396,6 +2432,7 @@ export class Uppy<
       }
     } catch (err) {
       this.#removeUpload(uploadID)
+      this.#emptyUploads.delete(uploadID)
       throw err
     }
 
@@ -2446,6 +2483,7 @@ export class Uppy<
       }
     }
     onDone?.(result)
+    this.#emptyUploads.delete(uploadID)
     return result
   }
 

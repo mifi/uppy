@@ -1849,6 +1849,53 @@ describe('src/Core', () => {
         expect(onUpload).not.toHaveBeenCalled()
       })
     })
+
+    describe('isUploadSessionComplete', () => {
+      it('is true for an empty upload unless it was cancelled', async () => {
+        using core = new Core()
+        let release = () => {}
+        core.addUploader(
+          () =>
+            new Promise<void>((resolve) => {
+              release = resolve
+            }),
+        )
+        const answers: boolean[] = []
+        core.on('complete', (result) =>
+          answers.push(core.isUploadSessionComplete(result)),
+        )
+
+        let upload = core.upload()
+        release()
+        await upload
+        upload = core.upload()
+        core.cancelAll()
+        release()
+        await upload
+
+        expect(answers).toEqual([true, false])
+      })
+
+      it('is false while files failed or still wait', async () => {
+        using core = new Core()
+        core.addUploader(() => Promise.resolve())
+        const id = core.addFile({
+          source: 'vi',
+          name: 'a.jpg',
+          type: 'image/jpeg',
+          data: await fetchTestImage(),
+        })
+        const file = core.getFile(id)
+
+        expect(core.isUploadSessionComplete({ successful: [file] })).toBe(true)
+        expect(
+          core.isUploadSessionComplete({ successful: [file], failed: [file] }),
+        ).toBe(false)
+        expect(core.isUploadSessionComplete({ successful: [] })).toBe(false)
+        core.setFileState(id, { error: 'nope' })
+        expect(core.isUploadSessionComplete({ successful: [file] })).toBe(false)
+      })
+    })
     describe('while the original upload is still running', () => {
       // Uploader whose files succeed or fail when the test says so.
       function controlledUploader(core: Core<any, any>) {
