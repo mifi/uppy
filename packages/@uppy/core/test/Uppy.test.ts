@@ -1352,111 +1352,68 @@ describe('src/Core', () => {
         expect(fileRemoved).not.toHaveBeenCalled()
       })
 
-      it('lets the same file be picked again, as a replacement like any other', () => {
+      it('refuses the current file picked again as a duplicate, and keeps it', () => {
         using core = new Core({ singleFile: true })
         const photo = file('me.jpg')
         const id = core.addFile(photo)
-        core.setState({ error: 'the first upload failed' })
-        const order: string[] = []
-        core.on('file-removed', () => order.push('removed'))
-        core.on('file-added', () => order.push('added'))
+        const fileRemoved = vi.fn()
+        core.on('file-removed', fileRemoved)
+
+        expect(() => core.addFile(photo)).toThrow(
+          core.i18n('noDuplicates', { fileName: 'me.jpg' }),
+        )
+        expect(core.getFile(id).data).toBe(photo.data)
+        expect(fileRemoved).not.toHaveBeenCalled()
+      })
+
+      it('lets onBeforeFileAdded overwrite the current file in place, as without singleFile', () => {
+        using core = new Core({
+          singleFile: true,
+          onBeforeFileAdded: () => true,
+        })
+        const photo = file('me.jpg')
+        const id = core.addFile(photo)
+        const fileRemoved = vi.fn()
+        core.on('file-removed', fileRemoved)
         const again = new Blob(['y'])
 
         core.addFile({ ...photo, data: again })
 
         expect(names(core)).toEqual(['me.jpg'])
         expect(core.getFile(id).data).toBe(again)
-        // the old copy is reported, so its preview and its error are cleaned up
-        expect(order).toEqual(['removed', 'added'])
-        expect(core.getState().error).toBeNull()
-      })
-
-      it('follows the option when it is turned on or off later', () => {
-        using core = new Core()
-        const photo = file('me.jpg')
-        core.setOptions({ singleFile: true })
-        expect(core.opts.restrictions.maxNumberOfFiles).toBe(1)
-        core.addFile(photo)
-        core.addFile(photo)
-        expect(names(core)).toEqual(['me.jpg'])
-
-        // the limit of one came with the option, so it goes with it
-        core.setOptions({ singleFile: false })
-        expect(core.opts.restrictions.maxNumberOfFiles).toBeNull()
-        expect(() => core.addFile(photo)).toThrow(
-          core.i18n('noDuplicates', { fileName: 'me.jpg' }),
-        )
-        core.addFile(file('other.jpg'))
-        expect(names(core)).toEqual(['me.jpg', 'other.jpg'])
-      })
-
-      it('keeps a limit of one that was set explicitly when turned off', () => {
-        using atConstruction = new Core({
-          singleFile: true,
-          restrictions: { maxNumberOfFiles: 1 },
-        })
-        atConstruction.setOptions({ singleFile: false })
-        expect(atConstruction.opts.restrictions.maxNumberOfFiles).toBe(1)
-
-        using later = new Core({ singleFile: true })
-        later.setOptions({ restrictions: { maxNumberOfFiles: 1 } })
-        later.setOptions({ singleFile: false })
-        expect(later.opts.restrictions.maxNumberOfFiles).toBe(1)
-
-        using together = new Core({ singleFile: true })
-        together.setOptions({
-          singleFile: false,
-          restrictions: { maxNumberOfFiles: 1 },
-        })
-        expect(together.opts.restrictions.maxNumberOfFiles).toBe(1)
-      })
-
-      it('still lifts its own limit after a refused setOptions', () => {
-        using core = new Core({ singleFile: true })
-        expect(() =>
-          core.setOptions({ restrictions: { maxNumberOfFiles: 2 } }),
-        ).toThrow(TypeError)
-
-        core.setOptions({ singleFile: false })
-
-        expect(core.opts.restrictions.maxNumberOfFiles).toBeNull()
-      })
-
-      it('lets onBeforeFileAdded refuse a restored file too', () => {
-        using core = new Core({
-          singleFile: true,
-          onBeforeFileAdded: (f) => f.name !== 'ghost.jpg',
-        })
-        const ghost = file('ghost.jpg')
-        core.setOptions({ onBeforeFileAdded: () => true })
-        const ghostId = core.addFile(ghost)
-        core.setFileState(ghostId, { isGhost: true })
-        core.addFile(file('live.jpg'))
-        core.setOptions({ onBeforeFileAdded: (f) => f.name !== 'ghost.jpg' })
-        const fileRemoved = vi.fn()
-        core.on('file-removed', fileRemoved)
-
-        const error = catchError(() => core.addFile(ghost))
-
-        expect(error?.isRestriction).toBe(true)
-        expect(names(core).sort()).toEqual(['ghost.jpg', 'live.jpg'])
-        expect(core.getFile(ghostId).isGhost).toBe(true)
         expect(fileRemoved).not.toHaveBeenCalled()
       })
 
-      it('refuses a batch of the uploading file and another one', () => {
+      it('can be turned on later, and leaves the limit of one when turned off', () => {
+        using core = new Core()
+        core.setOptions({ singleFile: true })
+        expect(core.opts.restrictions.maxNumberOfFiles).toBe(1)
+        core.addFile(file('a.jpg'))
+        core.addFile(file('b.jpg'))
+        expect(names(core)).toEqual(['b.jpg'])
+
+        core.setOptions({ singleFile: false })
+        expect(core.opts.restrictions.maxNumberOfFiles).toBe(1)
+        expect(() => core.addFile(file('c.jpg'))).toThrow(
+          core.i18n('youCanOnlyUploadX', { smart_count: 1 }),
+        )
+
+        core.setOptions({ restrictions: { maxNumberOfFiles: null } })
+        core.addFile(file('c.jpg'))
+        expect(names(core)).toEqual(['b.jpg', 'c.jpg'])
+      })
+
+      it('refuses the current file in a batch, and replaces it with the other one', () => {
         using core = new Core({ singleFile: true })
         const photo = file('old.jpg')
-        const oldId = core.addFile(photo)
-        core.setState({ currentUploads: { u1: upload([oldId]) } })
-        const fileRemoved = vi.fn()
-        core.on('file-removed', fileRemoved)
+        core.addFile(photo)
+        const restrictionFailed = vi.fn()
+        core.on('restriction-failed', restrictionFailed)
 
         core.addFiles([photo, file('new.jpg')])
 
-        expect(names(core)).toEqual(['old.jpg'])
-        expect(core.getState().currentUploads.u1.fileIDs).toEqual([oldId])
-        expect(fileRemoved).not.toHaveBeenCalled()
+        expect(names(core)).toEqual(['new.jpg'])
+        expect(restrictionFailed).toHaveBeenCalledTimes(1)
       })
 
       it('counts a file that appears twice in one batch once', () => {
@@ -1523,9 +1480,7 @@ describe('src/Core', () => {
         const error = catchError(() => core.addFile(file('new.jpg')))
 
         expect(error?.isRestriction).toBe(true)
-        expect(error?.message).toBe(
-          core.i18n('youCanOnlyUploadX', { smart_count: 1 }),
-        )
+        expect(error?.message).toBe(core.i18n('noMoreFilesAllowed'))
         expect(names(core)).toEqual(['old.jpg'])
         expect(core.getState().currentUploads.u1.fileIDs).toEqual([oldId])
         expect(fileRemoved).not.toHaveBeenCalled()
@@ -1707,7 +1662,7 @@ describe('src/Core', () => {
         ])
       })
 
-      it('reports rejections before the batch event when nothing was accepted', () => {
+      it('reports rejections after the batch event when nothing was accepted, too', () => {
         using core = new Core({
           singleFile: true,
           restrictions: { allowedFileTypes: ['image/*'] },
@@ -1718,7 +1673,7 @@ describe('src/Core', () => {
 
         core.addFiles([file('doc.pdf', 'application/pdf')])
 
-        expect(order).toEqual(['rejected', 'files-added'])
+        expect(order).toEqual(['files-added', 'rejected'])
       })
 
       it('lets a restriction-failed listener turn auto-proceed off', async () => {
@@ -1779,23 +1734,7 @@ describe('src/Core', () => {
         )
       })
 
-      it('classifies errors after restriction-failed listeners ran', () => {
-        using core = new Core({
-          restrictions: { allowedFileTypes: ['image/*'] },
-        })
-        core.on('restriction-failed', (_file, error) => {
-          ;(error as unknown as { isRestriction: boolean }).isRestriction =
-            false
-        })
-
-        expect(() =>
-          core.addFiles([file('good.jpg'), file('doc.pdf', 'application/pdf')]),
-        ).toThrow()
-
-        expect(names(core)).toEqual([])
-      })
-
-      it('reports restriction-failed before the batch is committed', () => {
+      it('reports restriction-failed once the batch is committed', () => {
         using core = new Core({
           restrictions: { allowedFileTypes: ['image/*'] },
         })
@@ -1804,7 +1743,7 @@ describe('src/Core', () => {
 
         core.addFiles([file('new.jpg'), file('doc.pdf', 'application/pdf')])
 
-        expect(seen).toEqual([[]])
+        expect(seen).toEqual([['new.jpg']])
         expect(names(core)).toEqual(['new.jpg'])
       })
 

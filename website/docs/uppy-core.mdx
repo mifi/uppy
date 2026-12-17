@@ -239,7 +239,9 @@ single state update.
 
 - Uppy checks the new file against the restrictions first (file type, file size
   and total size), so a file that is refused leaves the current one in place.
-- The same file can be picked again.
+- Picking the current file again is a duplicate, as it is without
+  `singleFile`: it is refused, unless
+  [`onBeforeFileAdded`](#onbeforefileaddedfile-files) allows duplicates.
 - The replaced file is removed the way [`removeFile()`](#removefilefileid)
   removes it: [`file-removed`](#file-removed) fires, and an upload still in
   progress for it is cancelled.
@@ -251,9 +253,8 @@ single state update.
   [`@uppy/xhr-upload`](/docs/xhr-upload) with
   [`bundle: true`](/docs/xhr-upload#bundle)).
 - `singleFile` sets [`restrictions.maxNumberOfFiles`](#restrictions) to `1`.
-  Combining it with another value throws.
-- With [`addFiles()`](#addfilesfiles), [`restriction-failed`](#restriction-failed)
-  fires for a refused file after the accepted one has been added.
+  Combining it with another value throws. Turning `singleFile` off later leaves
+  the limit at `1`.
 
 The [Dashboard](/docs/dashboard) keeps its “Add more” button available, and the
 headless hooks need no extra setup: every way of adding a file goes through the

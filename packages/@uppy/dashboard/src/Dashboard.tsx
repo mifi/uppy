@@ -952,10 +952,17 @@ export default class Dashboard<M extends Meta, B extends Body> extends UIPlugin<
     }
   }
 
-  // With `singleFile` a removal leaves no file, or it is a replacement, and then
-  // `files-added` follows and asks for the thumbnail.
-  #generateLargeThumbnailAfterRemoval = () => {
-    if (!this.uppy.opts.singleFile) this.#generateLargeThumbnailIfSingleFile()
+  #largeThumbnailScheduled = false
+
+  // Adding and removing files can come together (a file replacing another one
+  // with `singleFile`), so generate the thumbnail once, after all of it.
+  #scheduleLargeThumbnailIfSingleFile = () => {
+    if (this.#largeThumbnailScheduled) return
+    this.#largeThumbnailScheduled = true
+    queueMicrotask(() => {
+      this.#largeThumbnailScheduled = false
+      this.#generateLargeThumbnailIfSingleFile()
+    })
   }
 
   #generateLargeThumbnailIfSingleFile = () => {
@@ -1019,8 +1026,8 @@ export default class Dashboard<M extends Meta, B extends Body> extends UIPlugin<
     this.uppy.on('dashboard:modal-closed', this.hideAllPanels)
     this.uppy.on('complete', this.handleComplete)
 
-    this.uppy.on('files-added', this.#generateLargeThumbnailIfSingleFile)
-    this.uppy.on('file-removed', this.#generateLargeThumbnailAfterRemoval)
+    this.uppy.on('files-added', this.#scheduleLargeThumbnailIfSingleFile)
+    this.uppy.on('file-removed', this.#scheduleLargeThumbnailIfSingleFile)
 
     // ___Why fire on capture?
     //    Because this.ifFocusedOnUppyRecently needs to change before onUpdate() fires.
@@ -1055,8 +1062,8 @@ export default class Dashboard<M extends Meta, B extends Body> extends UIPlugin<
     this.uppy.off('dashboard:modal-closed', this.hideAllPanels)
     this.uppy.off('complete', this.handleComplete)
 
-    this.uppy.off('files-added', this.#generateLargeThumbnailIfSingleFile)
-    this.uppy.off('file-removed', this.#generateLargeThumbnailAfterRemoval)
+    this.uppy.off('files-added', this.#scheduleLargeThumbnailIfSingleFile)
+    this.uppy.off('file-removed', this.#scheduleLargeThumbnailIfSingleFile)
 
     document.removeEventListener(
       'focus',
