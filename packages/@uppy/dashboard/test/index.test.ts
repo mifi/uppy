@@ -5,7 +5,7 @@ import GoogleDrivePlugin from '@uppy/google-drive'
 import ThumbnailGenerator from '@uppy/thumbnail-generator'
 import Url from '@uppy/url'
 import WebcamPlugin from '@uppy/webcam'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import DashboardPlugin from '../lib/index.js'
 
@@ -44,6 +44,22 @@ describe('Dashboard', () => {
     core.removePlugin(core.getPlugin('Dashboard')!)
     expect(core.getPlugin('Dashboard:ThumbnailGenerator')).toBeUndefined()
     target.remove()
+  })
+
+  it('undoes an install that fails before mounting, without errors', () => {
+    const logger = { debug: () => {}, warn: vi.fn(), error: vi.fn() }
+    using core = new Core({ logger })
+
+    expect(() =>
+      core.use(DashboardPlugin, {
+        inline: true,
+        target: 'body',
+        // @ts-expect-error what the types forbid, but JavaScript can pass
+        closeAfterFinish: true,
+      }),
+    ).toThrow()
+    expect(core.getPlugin('Dashboard')).toBeUndefined()
+    expect(logger.warn).not.toHaveBeenCalled()
   })
 
   it('works when targeting remote provider plugins using `target`', () => {

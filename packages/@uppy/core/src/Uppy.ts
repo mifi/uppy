@@ -2101,12 +2101,12 @@ export class Uppy<
    */
   removePlugin(instance: UnknownPlugin<M, B>): void {
     this.log(`Removing plugin ${instance.id}`)
-    this.emit('plugin-remove', instance)
-
     try {
+      this.emit('plugin-remove', instance)
       instance.uninstall?.()
     } finally {
-      // Unregistered even if uninstall() throws, so the id can be used again.
+      // Unregistered even if uninstall() or a listener throws, so the id can
+      // be used again.
       const list = this.#plugins[instance.type]
       // list.indexOf failed here, because Vue3 converted the plugin instance
       // to a Proxy object, which failed the strict comparison test:

@@ -158,6 +158,31 @@ describe('src/Core', () => {
       expect(core.getPlugin('Failing')).toBeDefined()
     })
 
+    it('unregisters a plugin whose uninstall() throws', () => {
+      using core = new Core()
+      class BrokenUninstall<M extends Meta, B extends Body> extends BasePlugin<
+        PluginOpts,
+        M,
+        B
+      > {
+        constructor(uppy: Core<M, B>, opts?: PluginOpts) {
+          super(uppy, opts)
+          this.id = 'BrokenUninstall'
+          this.type = 'acquirer'
+        }
+
+        override uninstall() {
+          throw new Error('uninstall failed')
+        }
+      }
+      core.use(BrokenUninstall)
+
+      expect(() =>
+        core.removePlugin(core.getPlugin('BrokenUninstall')!),
+      ).toThrow('uninstall failed')
+      expect(core.getPlugin('BrokenUninstall')).toBeUndefined()
+    })
+
     it('should not be able to add an invalid plugin', () => {
       using core = new Core()
 

@@ -1065,7 +1065,8 @@ export default class Dashboard<M extends Meta, B extends Body> extends UIPlugin<
     )
 
     if (this.opts.inline) {
-      this.el!.removeEventListener('keydown', this.handleKeyDownInInline)
+      // Not mounted when the install failed early.
+      this.el?.removeEventListener('keydown', this.handleKeyDownInInline)
     }
 
     if (this.opts.autoOpen) {
@@ -1441,9 +1442,16 @@ export default class Dashboard<M extends Meta, B extends Body> extends UIPlugin<
   override uninstall = (): void => {
     // Only the one this Dashboard added: after a failed install, a plugin with
     // that id may belong to someone else.
-    if (this.#thumbnailGenerator) {
-      this.uppy.removePlugin(this.#thumbnailGenerator)
-      this.#thumbnailGenerator = undefined
+    const thumbnailGenerator = this.#thumbnailGenerator
+    this.#thumbnailGenerator = undefined
+    // Unless it was removed already, and maybe replaced by another plugin with
+    // that id: removePlugin() matches by id.
+    if (
+      thumbnailGenerator &&
+      this.uppy.getPlugin(this.#getThumbnailGeneratorId()) ===
+        thumbnailGenerator
+    ) {
+      this.uppy.removePlugin(thumbnailGenerator)
     }
 
     const { plugins } = this.opts
