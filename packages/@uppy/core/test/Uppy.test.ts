@@ -124,6 +124,40 @@ describe('src/Core', () => {
       }).toThrowErrorMatchingSnapshot()
     })
 
+    it('removes a plugin again when its install() throws', () => {
+      using core = new Core()
+      const uninstalled = vi.fn()
+      let fail = true
+      class FailingPlugin<M extends Meta, B extends Body> extends BasePlugin<
+        PluginOpts,
+        M,
+        B
+      > {
+        constructor(uppy: Core<M, B>, opts?: PluginOpts) {
+          super(uppy, opts)
+          this.id = 'Failing'
+          this.type = 'acquirer'
+        }
+
+        override install() {
+          if (fail) throw new Error('install failed')
+        }
+
+        override uninstall() {
+          uninstalled()
+        }
+      }
+
+      expect(() => core.use(FailingPlugin)).toThrow('install failed')
+      expect(core.getPlugin('Failing')).toBeUndefined()
+      // The half-done install is undone too.
+      expect(uninstalled).toHaveBeenCalledOnce()
+
+      fail = false
+      core.use(FailingPlugin)
+      expect(core.getPlugin('Failing')).toBeDefined()
+    })
+
     it('should not be able to add an invalid plugin', () => {
       using core = new Core()
 

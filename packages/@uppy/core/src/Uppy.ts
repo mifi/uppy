@@ -2042,7 +2042,18 @@ export class Uppy<
     } else {
       this.#plugins[plugin.type] = [plugin]
     }
-    plugin.install()
+    try {
+      plugin.install()
+    } catch (err) {
+      // Undo the registration and whatever the install did so far, so the
+      // instance is left as it was and the id can be used again.
+      try {
+        this.removePlugin(plugin)
+      } catch (cleanupErr) {
+        this.log(cleanupErr as Error, 'warning')
+      }
+      throw err
+    }
 
     this.emit('plugin-added', plugin)
 
@@ -2092,27 +2103,28 @@ export class Uppy<
     this.log(`Removing plugin ${instance.id}`)
     this.emit('plugin-remove', instance)
 
-    if (instance.uninstall) {
-      instance.uninstall()
-    }
+    try {
+      instance.uninstall?.()
+    } finally {
+      // Unregistered even if uninstall() throws, so the id can be used again.
+      const list = this.#plugins[instance.type]
+      // list.indexOf failed here, because Vue3 converted the plugin instance
+      // to a Proxy object, which failed the strict comparison test:
+      // obj !== objProxy
+      const index = list.findIndex((item) => item.id === instance.id)
+      if (index !== -1) {
+        list.splice(index, 1)
+      }
 
-    const list = this.#plugins[instance.type]
-    // list.indexOf failed here, because Vue3 converted the plugin instance
-    // to a Proxy object, which failed the strict comparison test:
-    // obj !== objProxy
-    const index = list.findIndex((item) => item.id === instance.id)
-    if (index !== -1) {
-      list.splice(index, 1)
+      const state = this.getState()
+      const updatedState = {
+        plugins: {
+          ...state.plugins,
+          [instance.id]: undefined,
+        },
+      }
+      this.setState(updatedState)
     }
-
-    const state = this.getState()
-    const updatedState = {
-      plugins: {
-        ...state.plugins,
-        [instance.id]: undefined,
-      },
-    }
-    this.setState(updatedState)
   }
 
   /**

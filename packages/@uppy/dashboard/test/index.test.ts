@@ -2,6 +2,7 @@ import type { UIPlugin } from '@uppy/core'
 
 import Core from '@uppy/core'
 import GoogleDrivePlugin from '@uppy/google-drive'
+import ThumbnailGenerator from '@uppy/thumbnail-generator'
 import Url from '@uppy/url'
 import WebcamPlugin from '@uppy/webcam'
 import { describe, expect, it } from 'vitest'
@@ -18,6 +19,31 @@ describe('Dashboard', () => {
         target: 'body',
       })
     }).not.toThrow()
+  })
+
+  it('undoes a failed install, leaving a plugin it did not add', () => {
+    using core = new Core()
+    const target = document.createElement('div')
+    document.body.appendChild(target)
+    // Someone else's plugin with the id the Dashboard gives its own.
+    core.use(ThumbnailGenerator, { id: 'Dashboard:ThumbnailGenerator' })
+    const existing = core.getPlugin('Dashboard:ThumbnailGenerator')
+
+    expect(() => core.use(DashboardPlugin, { inline: true, target })).toThrow(
+      'Already found a plugin',
+    )
+    expect(core.getPlugin('Dashboard')).toBeUndefined()
+    expect(target.querySelector('.uppy-Dashboard')).toBeNull()
+    expect(core.getPlugin('Dashboard:ThumbnailGenerator')).toBe(existing)
+
+    // Once the id is free, the Dashboard installs and owns its own one.
+    core.removePlugin(existing!)
+    core.use(DashboardPlugin, { inline: true, target })
+    const own = core.getPlugin('Dashboard:ThumbnailGenerator')
+    expect(own).toBeDefined()
+    core.removePlugin(core.getPlugin('Dashboard')!)
+    expect(core.getPlugin('Dashboard:ThumbnailGenerator')).toBeUndefined()
+    target.remove()
   })
 
   it('works when targeting remote provider plugins using `target`', () => {

@@ -264,7 +264,7 @@ export default class Dashboard<M extends Meta, B extends Body> extends UIPlugin<
 
   private savedActiveElement!: HTMLElement
 
-  private resizeObserver!: ResizeObserver
+  private resizeObserver: ResizeObserver | undefined
 
   private darkModeMediaQuery!: MediaQueryList | null
 
@@ -652,7 +652,8 @@ export default class Dashboard<M extends Meta, B extends Body> extends UIPlugin<
   }
 
   private stopListeningToResize = () => {
-    this.resizeObserver.disconnect()
+    // Not created when the install failed before initEvents().
+    this.resizeObserver?.disconnect()
 
     clearTimeout(this.makeDashboardInsidesVisibleAnywayTimeout)
   }
@@ -1358,6 +1359,8 @@ export default class Dashboard<M extends Meta, B extends Body> extends UIPlugin<
       ?.setOptions(this.#getThumbnailGeneratorOpts())
   }
 
+  #thumbnailGenerator: UnknownPlugin<M, B> | undefined
+
   #getThumbnailGeneratorId() {
     return `${this.id}:ThumbnailGenerator`
   }
@@ -1407,6 +1410,9 @@ export default class Dashboard<M extends Meta, B extends Body> extends UIPlugin<
         id: this.#getThumbnailGeneratorId(),
         ...this.#getThumbnailGeneratorOpts(),
       })
+      this.#thumbnailGenerator = this.uppy.getPlugin(
+        this.#getThumbnailGeneratorId(),
+      )
     }
 
     // Dark Mode / theme
@@ -1433,9 +1439,11 @@ export default class Dashboard<M extends Meta, B extends Body> extends UIPlugin<
   }
 
   override uninstall = (): void => {
-    if (!this.opts.disableThumbnailGenerator) {
-      const thumbnail = this.uppy.getPlugin(`${this.id}:ThumbnailGenerator`)
-      if (thumbnail) this.uppy.removePlugin(thumbnail)
+    // Only the one this Dashboard added: after a failed install, a plugin with
+    // that id may belong to someone else.
+    if (this.#thumbnailGenerator) {
+      this.uppy.removePlugin(this.#thumbnailGenerator)
+      this.#thumbnailGenerator = undefined
     }
 
     const { plugins } = this.opts
