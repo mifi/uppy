@@ -1,0 +1,150 @@
+{
+  "description": "A search provider (Unsplash), listed through /search/:provider/list. Never change a recorded response: old Uppy versions depend on it. Add cases instead.",
+  "env": {
+    "COMPANION_UNSPLASH_KEY": "unsplash_key",
+    "COMPANION_UNSPLASH_SECRET": "unsplash_secret"
+  },
+  "now": "2026-01-01T00:00:00.000Z",
+  "cases": [
+    {
+      "name": "search: first page",
+      "note": "A search provider's listing: `nextPageQuery` instead of `nextPagePath`, `searchedFor`, and an `author` per item.",
+      "request": {
+        "method": "GET",
+        "path": "/search/unsplash/list?q=cat"
+      },
+      "http": [
+        {
+          "method": "GET",
+          "url": "https://api.unsplash.com/search/photos?per_page=40&query=cat",
+          "status": 200,
+          "body": {
+            "total_pages": 3,
+            "results": [
+              {
+                "id": "photo-1",
+                "created_at": "2025-12-01T10:00:00Z",
+                "description": "A cat on a windowsill in the afternoon sun",
+                "alt_description": null,
+                "urls": {
+                  "thumb": "https://images.unsplash.com/photo-1?w=200"
+                },
+                "user": {
+                  "name": "Jane",
+                  "links": {
+                    "html": "https://unsplash.com/@jane"
+                  }
+                }
+              },
+              {
+                "id": "photo-2",
+                "created_at": "2025-12-01T10:00:00Z",
+                "description": null,
+                "alt_description": "dog",
+                "urls": {
+                  "thumb": "https://images.unsplash.com/photo-2?w=200"
+                },
+                "user": {
+                  "name": "Jane",
+                  "links": {
+                    "html": "https://unsplash.com/@jane"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "searchedFor": "cat",
+          "username": null,
+          "items": [
+            {
+              "isFolder": false,
+              "icon": "https://images.unsplash.com/photo-1?w=200",
+              "name": "A cat on a windowsill in th....jpg",
+              "mimeType": "image/jpeg",
+              "id": "photo-1",
+              "thumbnail": "https://images.unsplash.com/photo-1?w=200",
+              "requestPath": "photo-1",
+              "modifiedDate": "2025-12-01T10:00:00Z",
+              "author": {
+                "name": "Jane",
+                "url": "https://unsplash.com/@jane"
+              },
+              "size": null
+            },
+            {
+              "isFolder": false,
+              "icon": "https://images.unsplash.com/photo-2?w=200",
+              "name": "dog.jpg",
+              "mimeType": "image/jpeg",
+              "id": "photo-2",
+              "thumbnail": "https://images.unsplash.com/photo-2?w=200",
+              "requestPath": "photo-2",
+              "modifiedDate": "2025-12-01T10:00:00Z",
+              "author": {
+                "name": "Jane",
+                "url": "https://unsplash.com/@jane"
+              },
+              "size": null
+            }
+          ],
+          "nextPageQuery": "cursor=2"
+        }
+      }
+    },
+    {
+      "name": "search: the last page",
+      "request": {
+        "method": "GET",
+        "path": "/search/unsplash/list?q=cat&cursor=3"
+      },
+      "http": [
+        {
+          "method": "GET",
+          "url": "https://api.unsplash.com/search/photos?per_page=40&query=cat&page=3",
+          "status": 200,
+          "body": {
+            "total_pages": 3,
+            "results": []
+          }
+        }
+      ],
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "searchedFor": "cat",
+          "username": null,
+          "items": [],
+          "nextPageQuery": null
+        }
+      }
+    },
+    {
+      "name": "search: missing q",
+      "note": "Companion's own 400 for a provider call becomes a 424, like a provider's 4xx.",
+      "request": {
+        "method": "GET",
+        "path": "/search/unsplash/list"
+      },
+      "response": {
+        "status": 424,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "message": "HTTP 400: Search query missing"
+        }
+      }
+    }
+  ]
+}

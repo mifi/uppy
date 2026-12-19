@@ -16,6 +16,7 @@ import { gzipSync } from 'node:zlib'
 import { S3Client, S3ServiceException } from '@aws-sdk/client-s3'
 import { STSClient } from '@aws-sdk/client-sts'
 import merge from 'lodash/merge.js'
+import nock from 'nock'
 import { register } from 'prom-client'
 import request from 'supertest'
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest'
@@ -67,6 +68,20 @@ interface WireCase extends Setup {
    * Date, `{ "$error": { name, message, httpStatusCode } }` for a failure.
    */
   aws?: Record<string, Json>
+  /**
+   * What the provider's API answers (Dropbox, Unsplash, …): one entry per
+   * request Companion makes to it, matched by method and URL (query
+   * included) and used once each. Request bodies aren't matched.
+   */
+  http?: {
+    method: string
+    url: string
+    status: number
+    /** Sent as JSON. */
+    body?: Json
+    /** Sent as it is. */
+    text?: string
+  }[]
   /** The headers below, and `body` (JSON) or `text` (anything else). */
   response?: {
     status: number
@@ -131,6 +146,41 @@ function fakeAws(stubs: WireCase['aws'] = {}) {
       : Promise.resolve(answer)
   }
   return { send, unexpected }
+}
+
+type NoMatch = { method?: string; host?: string; path?: string }
+
+// Companion must not reach the network; the test server is on localhost.
+const testHost = '127.0.0.1'
+nock.disableNetConnect()
+nock.enableNetConnect(testHost)
+
+/**
+ * Sets up the provider API answers; the returned list collects requests
+ * that matched none of them.
+ */
+function fakeHttp(stubs: WireCase['http'] = []) {
+  for (const { method, url, status, body, text } of stubs) {
+    const { origin, pathname, search } = new URL(url)
+    const scope = nock(origin).intercept(`${pathname}${search}`, method)
+    if (body === undefined) scope.reply(status, text ?? '')
+    else scope.reply(status, body as nock.Body)
+  }
+  const unexpected: string[] = []
+  const onNoMatch = ({ method, host = '', path = '' }: NoMatch) => {
+    // requests to the test server itself go through
+    if (!host.startsWith(testHost)) unexpected.push(`${method} ${host}${path}`)
+  }
+  nock.emitter.on('no match', onNoMatch)
+  return {
+    unexpected,
+    done() {
+      nock.emitter.off('no match', onNoMatch)
+      const unused = nock.pendingMocks()
+      nock.cleanAll()
+      return unused
+    },
+  }
 }
 
 /** A Companion server for `setup`; the environment is restored afterwards. */
@@ -224,9 +274,12 @@ for (const file of readdirSync(wireDir).filter((f) => f.endsWith('.json'))) {
       for (const Client of [S3Client, STSClient]) {
         vi.spyOn(Client.prototype, 'send').mockImplementation(aws.send as never)
       }
+      const http = fakeHttp(c.http)
       try {
         const res = await send(server, c)
         expect(aws.unexpected).toEqual([])
+        expect(http.unexpected).toEqual([])
+        expect(http.done()).toEqual([])
         if (!c.response) {
           if (!update) throw new Error('no recorded response, see wire.test.ts')
           c.response = record(res)
@@ -251,6 +304,7 @@ for (const file of readdirSync(wireDir).filter((f) => f.endsWith('.json'))) {
           expect(res.text).toBe(JSON.stringify(expectedBody))
         }
       } finally {
+        nock.cleanAll()
         vi.restoreAllMocks()
         vi.useRealTimers()
       }

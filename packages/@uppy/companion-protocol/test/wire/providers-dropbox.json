@@ -1,0 +1,722 @@
+{
+  "description": "An OAuth provider's JSON endpoints: Dropbox's list, search, logout and preauth, and how provider errors map to responses. Never change a recorded response: old Uppy versions depend on it. Add cases instead.",
+  "now": "2026-01-01T00:00:00.000Z",
+  "cases": [
+    {
+      "name": "list: the root, first page",
+      "note": "`nextPagePath` is relative to the list endpoint: the client asks for `list/<nextPagePath>`.",
+      "authToken": {
+        "dropbox": {
+          "accessToken": "token"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/dropbox/list/"
+      },
+      "http": [
+        {
+          "method": "POST",
+          "url": "https://api.dropboxapi.com/2/users/get_current_account",
+          "status": 200,
+          "body": {
+            "email": "user@example.com",
+            "root_info": {
+              "root_namespace_id": "1",
+              "home_namespace_id": "1"
+            }
+          }
+        },
+        {
+          "method": "POST",
+          "url": "https://api.dropboxapi.com/2/files/list_folder",
+          "status": 200,
+          "body": {
+            "entries": [
+              {
+                ".tag": "folder",
+                "name": "Photos",
+                "id": "id:Photos",
+                "path_lower": "/photos",
+                "path_display": "/photos"
+              },
+              {
+                ".tag": "file",
+                "name": "notes.txt",
+                "id": "id:notes.txt",
+                "path_lower": "/notes.txt",
+                "path_display": "/notes.txt",
+                "size": 1024,
+                "server_modified": "2025-12-01T10:00:00Z"
+              }
+            ],
+            "cursor": "cursor-1",
+            "has_more": true
+          }
+        }
+      ],
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "username": "user@example.com",
+          "items": [
+            {
+              "isFolder": false,
+              "icon": "file",
+              "name": "notes.txt",
+              "mimeType": "text/plain",
+              "id": "id:notes.txt",
+              "thumbnail": "http://localhost:3020/dropbox/thumbnail/%2Fnotes.txt",
+              "requestPath": "%2Fnotes.txt",
+              "modifiedDate": "2025-12-01T10:00:00Z",
+              "size": 1024
+            },
+            {
+              "isFolder": true,
+              "icon": "folder",
+              "name": "Photos",
+              "mimeType": null,
+              "id": "id:Photos",
+              "thumbnail": "http://localhost:3020/dropbox/thumbnail/%2Fphotos",
+              "requestPath": "%2Fphotos"
+            }
+          ],
+          "nextPagePath": "?cursor=cursor-1"
+        }
+      }
+    },
+    {
+      "name": "list: the next page",
+      "authToken": {
+        "dropbox": {
+          "accessToken": "token"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/dropbox/list/?cursor=cursor-1"
+      },
+      "http": [
+        {
+          "method": "POST",
+          "url": "https://api.dropboxapi.com/2/users/get_current_account",
+          "status": 200,
+          "body": {
+            "email": "user@example.com",
+            "root_info": {
+              "root_namespace_id": "1",
+              "home_namespace_id": "1"
+            }
+          }
+        },
+        {
+          "method": "POST",
+          "url": "https://api.dropboxapi.com/2/files/list_folder/continue",
+          "status": 200,
+          "body": {
+            "entries": [
+              {
+                ".tag": "file",
+                "name": "cat.jpg",
+                "id": "id:cat.jpg",
+                "path_lower": "/cat.jpg",
+                "path_display": "/cat.jpg",
+                "size": 2048,
+                "server_modified": "2025-12-02T10:00:00Z"
+              }
+            ],
+            "cursor": "cursor-2",
+            "has_more": false
+          }
+        }
+      ],
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "username": "user@example.com",
+          "items": [
+            {
+              "isFolder": false,
+              "icon": "file",
+              "name": "cat.jpg",
+              "mimeType": "image/jpeg",
+              "id": "id:cat.jpg",
+              "thumbnail": "http://localhost:3020/dropbox/thumbnail/%2Fcat.jpg",
+              "requestPath": "%2Fcat.jpg",
+              "modifiedDate": "2025-12-02T10:00:00Z",
+              "size": 2048
+            }
+          ],
+          "nextPagePath": null
+        }
+      }
+    },
+    {
+      "name": "list: a folder",
+      "authToken": {
+        "dropbox": {
+          "accessToken": "token"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/dropbox/list/%2Fphotos"
+      },
+      "http": [
+        {
+          "method": "POST",
+          "url": "https://api.dropboxapi.com/2/users/get_current_account",
+          "status": 200,
+          "body": {
+            "email": "user@example.com",
+            "root_info": {
+              "root_namespace_id": "1",
+              "home_namespace_id": "1"
+            }
+          }
+        },
+        {
+          "method": "POST",
+          "url": "https://api.dropboxapi.com/2/files/list_folder",
+          "status": 200,
+          "body": {
+            "entries": [
+              {
+                ".tag": "file",
+                "name": "cat.jpg",
+                "id": "id:cat.jpg",
+                "path_lower": "/cat.jpg",
+                "path_display": "/cat.jpg",
+                "size": 2048,
+                "server_modified": "2025-12-02T10:00:00Z"
+              }
+            ],
+            "cursor": "cursor-2",
+            "has_more": false
+          }
+        }
+      ],
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "username": "user@example.com",
+          "items": [
+            {
+              "isFolder": false,
+              "icon": "file",
+              "name": "cat.jpg",
+              "mimeType": "image/jpeg",
+              "id": "id:cat.jpg",
+              "thumbnail": "http://localhost:3020/dropbox/thumbnail/%2Fcat.jpg",
+              "requestPath": "%2Fcat.jpg",
+              "modifiedDate": "2025-12-02T10:00:00Z",
+              "size": 2048
+            }
+          ],
+          "nextPagePath": null
+        }
+      }
+    },
+    {
+      "name": "list: no auth token",
+      "request": {
+        "method": "GET",
+        "path": "/dropbox/list/"
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "content-type": "text/plain; charset=utf-8"
+        },
+        "text": "Unauthorized"
+      }
+    },
+    {
+      "name": "list: an expired access token",
+      "note": "Dropbox answers 401: Companion answers 401 with `message`, which makes the client refresh the token or reconnect.",
+      "authToken": {
+        "dropbox": {
+          "accessToken": "token"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/dropbox/list/"
+      },
+      "http": [
+        {
+          "method": "POST",
+          "url": "https://api.dropboxapi.com/2/users/get_current_account",
+          "status": 401,
+          "body": {
+            "error_summary": "expired_access_token/",
+            "error": {
+              ".tag": "expired_access_token"
+            }
+          }
+        }
+      ],
+      "response": {
+        "status": 401,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "message": "HTTP 401: invalid access token detected by Provider"
+        }
+      }
+    },
+    {
+      "name": "list: Dropbox answers 409",
+      "note": "Other 4xx from the provider become a 424 with the provider's message.",
+      "authToken": {
+        "dropbox": {
+          "accessToken": "token"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/dropbox/list/%2Fgone"
+      },
+      "http": [
+        {
+          "method": "POST",
+          "url": "https://api.dropboxapi.com/2/users/get_current_account",
+          "status": 200,
+          "body": {
+            "email": "user@example.com",
+            "root_info": {
+              "root_namespace_id": "1",
+              "home_namespace_id": "1"
+            }
+          }
+        },
+        {
+          "method": "POST",
+          "url": "https://api.dropboxapi.com/2/files/list_folder",
+          "status": 409,
+          "body": {
+            "error_summary": "path/not_found/..",
+            "error": {
+              ".tag": "path"
+            }
+          }
+        }
+      ],
+      "response": {
+        "status": 424,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "message": "HTTP 409: path/not_found/.."
+        }
+      }
+    },
+    {
+      "name": "list: Dropbox answers 429",
+      "authToken": {
+        "dropbox": {
+          "accessToken": "token"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/dropbox/list/"
+      },
+      "http": [
+        {
+          "method": "POST",
+          "url": "https://api.dropboxapi.com/2/users/get_current_account",
+          "status": 200,
+          "body": {
+            "email": "user@example.com",
+            "root_info": {
+              "root_namespace_id": "1",
+              "home_namespace_id": "1"
+            }
+          }
+        },
+        {
+          "method": "POST",
+          "url": "https://api.dropboxapi.com/2/files/list_folder",
+          "status": 429,
+          "body": {
+            "error_summary": "too_many_requests/..",
+            "error": {
+              ".tag": "too_many_requests"
+            }
+          }
+        }
+      ],
+      "response": {
+        "status": 429,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "message": "HTTP 429: too_many_requests/.."
+        }
+      }
+    },
+    {
+      "name": "list: Dropbox answers 503",
+      "note": "Provider 5xx become a 502.",
+      "authToken": {
+        "dropbox": {
+          "accessToken": "token"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/dropbox/list/"
+      },
+      "http": [
+        {
+          "method": "POST",
+          "url": "https://api.dropboxapi.com/2/users/get_current_account",
+          "status": 200,
+          "body": {
+            "email": "user@example.com",
+            "root_info": {
+              "root_namespace_id": "1",
+              "home_namespace_id": "1"
+            }
+          }
+        },
+        {
+          "method": "POST",
+          "url": "https://api.dropboxapi.com/2/files/list_folder",
+          "status": 503,
+          "text": "Service Unavailable"
+        }
+      ],
+      "response": {
+        "status": 502,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "message": "HTTP 503: Service Unavailable"
+        }
+      }
+    },
+    {
+      "name": "search: first page",
+      "authToken": {
+        "dropbox": {
+          "accessToken": "token"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/dropbox/search?q=cat"
+      },
+      "http": [
+        {
+          "method": "POST",
+          "url": "https://api.dropboxapi.com/2/users/get_current_account",
+          "status": 200,
+          "body": {
+            "email": "user@example.com",
+            "root_info": {
+              "root_namespace_id": "1",
+              "home_namespace_id": "1"
+            }
+          }
+        },
+        {
+          "method": "POST",
+          "url": "https://api.dropboxapi.com/2/files/search_v2",
+          "status": 200,
+          "body": {
+            "matches": [
+              {
+                "metadata": {
+                  "metadata": {
+                    ".tag": "file",
+                    "name": "cat.jpg",
+                    "id": "id:cat.jpg",
+                    "path_lower": "/cat.jpg",
+                    "path_display": "/cat.jpg",
+                    "size": 2048,
+                    "server_modified": "2025-12-02T10:00:00Z"
+                  }
+                }
+              },
+              {
+                "metadata": {
+                  "metadata": {
+                    ".tag": "file",
+                    "name": "unmounted cat.jpg",
+                    "id": "id:unmounted cat.jpg",
+                    "path_lower": null,
+                    "path_display": null
+                  }
+                }
+              }
+            ],
+            "has_more": true,
+            "cursor": "search-cursor-1"
+          }
+        }
+      ],
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "username": "user@example.com",
+          "items": [
+            {
+              "isFolder": false,
+              "icon": "file",
+              "name": "cat.jpg",
+              "mimeType": "image/jpeg",
+              "id": "id:cat.jpg",
+              "thumbnail": "http://localhost:3020/dropbox/thumbnail/%2Fcat.jpg",
+              "requestPath": "%2Fcat.jpg",
+              "modifiedDate": "2025-12-02T10:00:00Z",
+              "size": 2048
+            }
+          ],
+          "nextPagePath": "?cursor=search-cursor-1"
+        }
+      }
+    },
+    {
+      "name": "search: with a cursor",
+      "note": "Dropbox search doesn't continue from the cursor: it runs the first search again.",
+      "authToken": {
+        "dropbox": {
+          "accessToken": "token"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/dropbox/search?q=cat&cursor=search-cursor-1"
+      },
+      "http": [
+        {
+          "method": "POST",
+          "url": "https://api.dropboxapi.com/2/users/get_current_account",
+          "status": 200,
+          "body": {
+            "email": "user@example.com",
+            "root_info": {
+              "root_namespace_id": "1",
+              "home_namespace_id": "1"
+            }
+          }
+        },
+        {
+          "method": "POST",
+          "url": "https://api.dropboxapi.com/2/files/search_v2",
+          "status": 200,
+          "body": {
+            "matches": [],
+            "has_more": false
+          }
+        }
+      ],
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "username": "user@example.com",
+          "items": [],
+          "nextPagePath": null
+        }
+      }
+    },
+    {
+      "name": "search: missing q",
+      "note": "A bare 500 (text/plain) from the search controller.",
+      "authToken": {
+        "dropbox": {
+          "accessToken": "token"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/dropbox/search"
+      },
+      "response": {
+        "status": 500,
+        "headers": {
+          "content-type": "text/plain; charset=utf-8"
+        },
+        "text": "Internal Server Error"
+      }
+    },
+    {
+      "name": "logout: success",
+      "authToken": {
+        "dropbox": {
+          "accessToken": "token"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/dropbox/logout"
+      },
+      "http": [
+        {
+          "method": "POST",
+          "url": "https://api.dropboxapi.com/2/users/get_current_account",
+          "status": 200,
+          "body": {
+            "email": "user@example.com",
+            "root_info": {
+              "root_namespace_id": "1",
+              "home_namespace_id": "1"
+            }
+          }
+        },
+        {
+          "method": "POST",
+          "url": "https://api.dropboxapi.com/2/auth/token/revoke",
+          "status": 200,
+          "text": ""
+        }
+      ],
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "ok": true,
+          "revoked": true
+        }
+      }
+    },
+    {
+      "name": "logout: without a session",
+      "request": {
+        "method": "GET",
+        "path": "/dropbox/logout"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "ok": true,
+          "revoked": false
+        }
+      }
+    },
+    {
+      "name": "logout: Dropbox answers 401",
+      "authToken": {
+        "dropbox": {
+          "accessToken": "token"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/dropbox/logout"
+      },
+      "http": [
+        {
+          "method": "POST",
+          "url": "https://api.dropboxapi.com/2/users/get_current_account",
+          "status": 401,
+          "body": {
+            "error_summary": "invalid_access_token/"
+          }
+        }
+      ],
+      "response": {
+        "status": 401,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "message": "HTTP 401: invalid access token detected by Provider"
+        }
+      }
+    },
+    {
+      "name": "preauth: success",
+      "note": "The token is encrypted with a random IV.",
+      "varies": ["token"],
+      "env": {
+        "COMPANION_DROPBOX_KEYS_ENDPOINT": "https://keys.example.com/dropbox"
+      },
+      "request": {
+        "method": "POST",
+        "path": "/dropbox/preauth/",
+        "body": {
+          "params": {
+            "key": "dropbox-key",
+            "credentialsName": "dropbox-credentials"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "token": "5ce93a2b2d1437a202ad8ed022966740o29h190O-hyqq7q-BHhRH0auaA8YiWIAAIEax7R5LDTjDcwZIyYKYuyh8kibMiy9xx2YWtHGbEtQM7SpG_vm4yQHKQF3xamAG6nRhg-AJtPbsoCUHQdpoZ3LtToURldgPL4mte2QaVE5wuMxHK32H4fDLBKg7WBhmG56KZqebkd48i5Yiv6MU3_J1HjwAT4IBaGco6LhqehNzkzXm4cT_fbKZnxOCN_VkFji-0LsAFI3BTNsttvrWbDTZH5Ig8KT2BRDB3IIX0RsDBgupGNmMOoToPgzhe2OOzSFdMDL3a34W1jj_ojUKFPxUJ4"
+        }
+      }
+    },
+    {
+      "name": "preauth: missing params",
+      "env": {
+        "COMPANION_DROPBOX_KEYS_ENDPOINT": "https://keys.example.com/dropbox"
+      },
+      "request": {
+        "method": "POST",
+        "path": "/dropbox/preauth/",
+        "body": {
+          "other": 1
+        }
+      },
+      "response": {
+        "status": 400,
+        "headers": {
+          "content-type": "text/plain; charset=utf-8"
+        },
+        "text": "Bad Request"
+      }
+    },
+    {
+      "name": "preauth: no credentials endpoint",
+      "request": {
+        "method": "POST",
+        "path": "/dropbox/preauth/",
+        "body": {
+          "params": {
+            "key": "dropbox-key",
+            "credentialsName": "dropbox-credentials"
+          }
+        }
+      },
+      "response": {
+        "status": 501,
+        "headers": {
+          "content-type": "text/plain; charset=utf-8"
+        },
+        "text": "Not Implemented"
+      }
+    }
+  ]
+}
