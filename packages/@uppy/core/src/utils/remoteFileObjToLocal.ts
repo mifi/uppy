@@ -2,7 +2,7 @@ import getFileNameAndExtension from './getFileNameAndExtension.js'
 
 interface ObjectWithMIMEAndName {
   name?: string
-  mimeType: unknown
+  mimeType?: unknown
 }
 
 export default function remoteFileObjToLocal<T extends ObjectWithMIMEAndName>(

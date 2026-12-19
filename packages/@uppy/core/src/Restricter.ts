@@ -17,13 +17,13 @@ export type Restrictions = {
 /**
  * The minimal required properties to be present from UppyFile in order to validate it.
  */
-export type ValidateableFile<M extends Meta, B extends Body> = Pick<
-  UppyFile<M, B>,
-  'type' | 'extension' | 'size'
-  // Both UppyFile and CompanionFile need to be passable as a ValidateableFile
-  // CompanionFile's do not have `isGhost`, so we mark it optional.
-> &
-  Partial<Pick<UppyFile<M, B>, 'name' | 'isGhost'>>
+export type ValidateableFile<M extends Meta, B extends Body> = {
+  // Both UppyFile and CompanionFile need to be passable as a ValidateableFile:
+  // a CompanionFile may lack all of these.
+  type?: string | null | undefined
+  extension?: string | null | undefined
+  size?: number | null | undefined
+} & Partial<Pick<UppyFile<M, B>, 'name' | 'isGhost'>>
 
 const defaultOptions = {
   maxFileSize: null,

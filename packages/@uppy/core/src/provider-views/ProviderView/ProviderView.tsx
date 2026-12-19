@@ -1,4 +1,3 @@
-import type { ProviderListItem } from '@uppy/companion-protocol'
 import type { h } from 'preact'
 
 import type {
@@ -84,14 +83,6 @@ const getDefaultState = (
 })
 
 type Optional<T, K extends keyof T> = Pick<Partial<T>, K> & Omit<T, K>
-
-/**
- * The items of a listing, as the views keep them. `CompanionFile` promises
- * more than Companion does (see `ProviderListItem` for what it sends: `icon`,
- * `mimeType`, `size` and `modifiedDate` may be missing or null), so this is a
- * cast, which the views have always made.
- */
-const asCompanionFiles = (items: ProviderListItem[]) => items as CompanionFile[]
 
 /** `node` and its ancestors below the root, nearest first. */
 function lineage(
@@ -825,7 +816,7 @@ export default class ProviderView<M extends Meta, B extends Body> {
         signal,
         path: scopePath,
       })
-      const items = asCompanionFiles(response.items)
+      const items = response.items
 
       // For each searched file, build the entire path (from the root all the way to the leaf node)
       // This is because we need to make sure all ancestor folders are present in the partialTree before we open the folder or check the file.
@@ -979,7 +970,7 @@ export default class ProviderView<M extends Meta, B extends Body> {
         this.plugin.setPluginState({ username })
 
         currentPagePath = nextPagePath ?? null
-        currentItems = currentItems.concat(asCompanionFiles(items))
+        currentItems = currentItems.concat(items)
         this.setLoading(
           this.plugin.uppy.i18n('loadedXFiles', {
             numFiles: currentItems.length,
@@ -1095,7 +1086,7 @@ export default class ProviderView<M extends Meta, B extends Body> {
         const newPartialTree = PartialTreeUtils.afterScrollFolder(
           current.partialTree,
           currentFolderId,
-          asCompanionFiles(items),
+          items,
           nextPagePath,
           this.validateSingleFile,
         )

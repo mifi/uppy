@@ -23,9 +23,13 @@ const companionFileToUppyFile = <M extends Meta, B extends Body>(
     id: file.id,
     source: plugin.id,
     name,
-    type: file.mimeType,
+    // Uppy guesses an empty type from the name, as it did a missing one.
+    type: file.mimeType ?? '',
     isRemote: true,
-    data: file,
+    // Passed on as Companion sent it: the file ID includes `data.size` unless
+    // it is `undefined`, so turning a missing size into `null` would change the
+    // IDs of existing files. `RemoteUppyFile` types an unknown size as `null`.
+    data: file as CompanionFile & { size: number | null },
     preview: file.thumbnail || undefined,
     // @ts-expect-error TODO: fixme
     meta: {

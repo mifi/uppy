@@ -141,14 +141,14 @@ export default class SearchProviderView<M extends Meta, B extends Body> {
           nextPagePath: response.nextPageQuery,
         },
         ...response.items.map(
-          (item) =>
-            ({
-              type: 'file',
-              id: item.requestPath,
-              status: 'unchecked',
-              parentId: null,
-              data: item,
-            }) as PartialTreeFile,
+          (item): PartialTreeFile => ({
+            type: 'file',
+            id: item.requestPath,
+            restrictionError: null,
+            status: 'unchecked',
+            parentId: null,
+            data: item,
+          }),
         ),
       ]
       this.plugin.setPluginState({
@@ -189,14 +189,14 @@ export default class SearchProviderView<M extends Meta, B extends Body> {
           newRoot,
           ...oldItems,
           ...response.items.map(
-            (item) =>
-              ({
-                type: 'file',
-                id: item.requestPath,
-                status: 'unchecked',
-                parentId: null,
-                data: item,
-              }) as PartialTreeFile,
+            (item): PartialTreeFile => ({
+              type: 'file',
+              id: item.requestPath,
+              restrictionError: null,
+              status: 'unchecked',
+              parentId: null,
+              data: item,
+            }),
           ),
         ]
         this.plugin.setPluginState({ partialTree: newPartialTree })
