@@ -1017,8 +1017,8 @@ export default class ProviderView<M extends Meta, B extends Body> {
         if (!res.revoked) {
           const message = this.plugin.uppy.i18n('companionUnauthorizeHint', {
             provider: this.plugin.title,
-            // Missing when there was no session to revoke; this has always
-            // shown the hint anyway.
+            // Missing when there was no session to revoke, or when Zoom's
+            // revoke failed; this has always shown the hint anyway.
             url: res.manual_revoke_url as string,
           })
           this.plugin.uppy.info(message, 'info', 7000)

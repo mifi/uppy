@@ -304,6 +304,8 @@ for (const file of readdirSync(wireDir).filter((f) => f.endsWith('.json'))) {
           expect(res.text).toBe(JSON.stringify(expectedBody))
         }
       } finally {
+        // fakeHttp's listener stays when a failed expectation skipped done()
+        nock.emitter.removeAllListeners('no match')
         nock.cleanAll()
         vi.restoreAllMocks()
         vi.useRealTimers()

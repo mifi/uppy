@@ -7,8 +7,8 @@ import { respondWithError } from '../provider/error.js'
 
 /**
  * Wraps a controller that needs the request's provider, whose successful
- * answers are `ResBody`: answers 400 when there
- * is none, and turns errors into responses with `respondWithError` (or passes
+ * answers are `ResBody`: answers 400 when there is none, and turns errors into
+ * responses with `respondWithError` (or passes
  * them on to Express). An error after the response has started (a streamed
  * body that broke off) or after the browser left has nothing left to answer,
  * so it is dropped.

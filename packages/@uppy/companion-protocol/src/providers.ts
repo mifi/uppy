@@ -85,7 +85,7 @@ export interface LogoutResponse {
   manual_revoke_url?: string | undefined
 }
 
-/** `POST /:provider/simple-auth?uppyVersions=…`, as JSON. */
+/** `POST /:provider/simple-auth`, as JSON. */
 export interface SimpleAuthRequest {
   /** What the user entered in the provider's login form. */
   form?: unknown

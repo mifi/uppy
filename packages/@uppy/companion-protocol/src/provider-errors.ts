@@ -51,13 +51,19 @@ export type ProviderUserErrorBody =
  *
  * - 400: a `ProviderUserErrorBody`, or `{ message }` for invalid input.
  * - 401: `{ message }` when the provider rejected the session's token, so the
- *   client should refresh it or reconnect. (A request without a valid
- *   `uppy-auth-token` gets a bare `Unauthorized` text/plain body instead.)
+ *   client should refresh it or reconnect.
  * - 424, 429, 502: `{ message }` with the provider's own message, for a 4xx,
  *   a 429 and a 5xx from the provider's API respectively.
  * - 500: `{ statusCode, body }`, the provider API's status and body, when an
  *   HTTP error escaped a provider's error handling. None of the recorded
  *   endpoints answer with it.
+ *
+ * Some failures get a bare text/plain status body instead of JSON:
+ * `Unauthorized` (401) without a valid `uppy-auth-token`; `Bad Request` (400)
+ * for invalid input or an operation the provider doesn't support (such as
+ * mutations, or logout for a provider without OAuth); `Not Found` (404) for an
+ * unknown mutation; `Internal Server Error` (500) for a search without `q`;
+ * and `Not Implemented` (501) for preauth without a credentials URL.
  */
 export type ProviderErrorBody =
   | ProviderUserErrorBody
