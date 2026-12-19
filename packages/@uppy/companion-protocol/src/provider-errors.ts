@@ -44,3 +44,21 @@ export type ProviderErrorCode =
 export type ProviderUserErrorBody =
   | { code: ProviderErrorCode; message?: string }
   | { message: string; code?: undefined }
+
+/**
+ * The body of an error response to a provider request (list, search, logout,
+ * simple auth, mutations, …), by status:
+ *
+ * - 400: a `ProviderUserErrorBody`, or `{ message }` for invalid input.
+ * - 401: `{ message }` when the provider rejected the session's token, so the
+ *   client should refresh it or reconnect. (A request without a valid
+ *   `uppy-auth-token` gets a bare `Unauthorized` text/plain body instead.)
+ * - 424, 429, 502: `{ message }` with the provider's own message, for a 4xx,
+ *   a 429 and a 5xx from the provider's API respectively.
+ * - 500: `{ statusCode, body }`, the provider API's status and body, when an
+ *   HTTP error escaped a provider's error handling. None of the recorded
+ *   endpoints answer with it.
+ */
+export type ProviderErrorBody =
+  | ProviderUserErrorBody
+  | { statusCode: number | undefined; body: unknown }

@@ -1,8 +1,15 @@
 import type {
   CreateFolderRequest,
   DeleteItemRequest,
+  LogoutResponse,
   MoveItemRequest,
   MutatedItem,
+  PreAuthRequest,
+  PreAuthResponse,
+  ProviderListResponse,
+  ProviderSearchResponse,
+  SimpleAuthRequest,
+  SimpleAuthResponse,
 } from '@uppy/companion-protocol'
 import type { Promisable } from 'type-fest'
 
@@ -183,10 +190,9 @@ export default class Provider<
     authFormData: unknown
     signal: AbortSignal
   }): Promise<void> {
-    type Res = { uppyAuthToken: string }
-    const response = await this.post<Res>(
+    const response = await this.post<SimpleAuthResponse>(
       `${this.id}/simple-auth`,
-      { form: authFormData },
+      { form: authFormData } satisfies SimpleAuthRequest,
       { qs: { uppyVersions }, signal },
     )
     signal.throwIfAborted()
@@ -377,10 +383,10 @@ export default class Provider<
     try {
       // Preauth configures app credentials, not the user's provider session.
       // Bypass provider headers, auth state, and refresh, but keep host discovery.
-      const res = await super.request<{ token: string }>({
+      const res = await super.request<PreAuthResponse>({
         path: `${this.id}/preauth/`,
         method: 'POST',
-        data: { params: this.companionKeysParams },
+        data: { params: this.companionKeysParams } satisfies PreAuthRequest,
         skipSubclassHooks: true,
       })
       this.preAuthToken = res.token
@@ -392,14 +398,14 @@ export default class Provider<
     }
   }
 
-  list<ResBody>(
+  list<ResBody = ProviderListResponse>(
     directory: string | null,
     options: RequestOptions,
   ): Promise<ResBody> {
     return this.get<ResBody>(`${this.id}/list/${directory || ''}`, options)
   }
 
-  search<ResBody>(
+  search<ResBody = ProviderSearchResponse>(
     text: string,
     options: RequestOptions & {
       path?: string | null | undefined
@@ -415,7 +421,9 @@ export default class Provider<
     return this.get<ResBody>(path, options)
   }
 
-  async logout<ResBody>(options?: RequestOptions): Promise<ResBody> {
+  async logout<ResBody = LogoutResponse>(
+    options?: RequestOptions,
+  ): Promise<ResBody> {
     const response = await this.get<ResBody>(`${this.id}/logout`, options)
     await this.removeAuthToken()
     return response

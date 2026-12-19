@@ -54,12 +54,6 @@ interface Opts<M extends Meta, B extends Body> {
 
 type RenderOpts<M extends Meta, B extends Body> = Omit<Opts<M, B>, 'provider'>
 
-type Res = {
-  items: CompanionFile[]
-  nextPageQuery: string | null
-  searchedFor: string
-}
-
 const defaultOptions = {
   viewType: 'grid' as const,
   showTitles: true,
@@ -137,7 +131,7 @@ export default class SearchProviderView<M extends Meta, B extends Body> {
 
     this.setLoading(true)
     try {
-      const response = await this.provider.search<Res>(searchString)
+      const response = await this.provider.search(searchString)
 
       const newPartialTree: PartialTree = [
         {
@@ -180,7 +174,7 @@ export default class SearchProviderView<M extends Meta, B extends Body> {
     ) {
       this.isHandlingScroll = true
       try {
-        const response = await this.provider.search<Res>(
+        const response = await this.provider.search(
           searchString,
           root.nextPagePath,
         )

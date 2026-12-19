@@ -1,3 +1,5 @@
+import type { SearchProviderListResponse } from '@uppy/companion-protocol'
+
 import type { Query } from '../Provider.js'
 
 import querystring from 'node:querystring'
@@ -14,19 +16,6 @@ type UnsplashPhoto = {
 type UnsplashSearchResponse = {
   total_pages: number
   results?: UnsplashPhoto[]
-}
-
-type UnsplashAdaptedItem = {
-  isFolder: boolean
-  icon: string
-  name: string | undefined
-  mimeType: string
-  id: string
-  thumbnail: string
-  requestPath: string
-  modifiedDate: string | undefined
-  author: { name: string; url: string }
-  size: null
 }
 
 const isFolder = (_item: UnsplashPhoto): boolean => {
@@ -98,7 +87,7 @@ const getAuthor = (
 const adaptData = (
   body: UnsplashSearchResponse,
   currentQuery: Query | undefined,
-) => {
+): SearchProviderListResponse => {
   const { total_pages: pagesCount } = body
   const { cursor, q } = currentQuery!
   const currentPage = Number(cursor || 1)
@@ -106,22 +95,21 @@ const adaptData = (
   const subList = getItemSubList(body) || []
 
   return {
-    searchedFor: q,
+    // list() only gets here with a string `q`
+    searchedFor: q as string,
     username: null,
-    items: subList.map(
-      (item): UnsplashAdaptedItem => ({
-        isFolder: isFolder(item),
-        icon: getItemIcon(item),
-        name: getItemName(item),
-        mimeType: getMimeType(item),
-        id: getItemId(item),
-        thumbnail: getItemThumbnailUrl(item),
-        requestPath: getItemRequestPath(item),
-        modifiedDate: getItemModifiedDate(item),
-        author: getAuthor(item),
-        size: null,
-      }),
-    ),
+    items: subList.map((item) => ({
+      isFolder: isFolder(item),
+      icon: getItemIcon(item),
+      name: getItemName(item),
+      mimeType: getMimeType(item),
+      id: getItemId(item),
+      thumbnail: getItemThumbnailUrl(item),
+      requestPath: getItemRequestPath(item),
+      modifiedDate: getItemModifiedDate(item),
+      author: getAuthor(item),
+      size: null,
+    })),
     nextPageQuery: hasNextPage ? getNextPageQuery(currentQuery) : null,
   }
 }

@@ -1,5 +1,11 @@
 import type { Readable } from 'node:stream'
 
+import type {
+  LogoutResponse,
+  ProviderListItem,
+  ProviderListResponse,
+  ProviderSearchResponse,
+} from '@uppy/companion-protocol'
 import type { Promisable } from 'type-fest'
 
 import type {
@@ -17,22 +23,12 @@ export interface Query {
   [key: string]: undefined | string | string[] | Query | Query[]
 }
 
+export type { ProviderListItem, ProviderListResponse, ProviderSearchResponse }
+
 export type CompanionLike = Pick<
   CompanionContext,
   'getProviderCredentials' | 'options' | 's3ProviderClients'
 >
-
-export interface ProviderListItem {
-  isFolder: boolean
-  icon: string | null | undefined
-  id: string
-  name?: string | undefined
-  requestPath: string
-  modifiedDate?: string | undefined
-  mimeType?: string | null | undefined
-  size?: number | null | undefined
-  thumbnail?: string | null | undefined
-}
 
 export interface ProviderListOptions<US = unknown> {
   companion: CompanionContext
@@ -41,37 +37,11 @@ export interface ProviderListOptions<US = unknown> {
   query?: Query
 }
 
-// todo use these types in the Uppy client
-export interface ProviderListResponse {
-  items: ProviderListItem[]
-  /**
-   * What the listing tells the client about the session it was served for.
-   *
-   * @experimental Part of the file-management provider API (S3, Transloadit
-   * Storage): options, endpoints and methods will change incompatibly, also
-   * in minor releases.
-   */
-  session?: {
-    /** Bucket (or equivalent container) the session is browsing. */
-    bucket: string
-    /** Whether the session may change files (delete, move, create folders). */
-    canWrite: boolean
-    /** Whether `moveItem` accepts a folder id and moves the whole folder itself. */
-    supportsMoveFolder: boolean
-    /** Root the session is confined to, which paths the user types are relative to. */
-    prefix: string
-  }
-  nextPagePath?: string | null | undefined
-  username?: string | null | undefined
-}
-
 export interface ProviderSearchOptions<US = unknown> {
   providerUserSession: US
   query: { q: string; path?: string; [k: string]: unknown }
   companion: Required<Pick<CompanionContext, 'buildURL'>>
 }
-
-export type ProviderSearchResponse = ProviderListResponse
 
 export interface ProviderDownloadOptions<US = unknown> {
   companion: CompanionLike
@@ -130,10 +100,8 @@ export interface ProviderLogoutOptions<US = unknown> {
   companion: CompanionLike
 }
 
-export interface ProviderLogoutResponse {
-  revoked: boolean
-  manual_revoke_url?: string
-}
+/** What a provider's logout tells the client, which Companion adds `ok` to. */
+export type ProviderLogoutResponse = Omit<LogoutResponse, 'ok'>
 
 export interface ProviderSimpleAuthOptions {
   requestBody: unknown

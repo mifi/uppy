@@ -1,4 +1,7 @@
-import type { ProviderUserErrorBody } from '@uppy/companion-protocol'
+import type {
+  ProviderErrorBody,
+  ProviderUserErrorBody,
+} from '@uppy/companion-protocol'
 
 import { isRecord } from '../helpers/type-guards.js'
 
@@ -81,17 +84,19 @@ export function parseHttpError(err: unknown): HttpErrorLike | undefined {
  */
 function errorToResponse(
   err: unknown,
-): { code: number; json: Record<string, unknown> } | undefined {
+): { code: number; json: ProviderErrorBody } | undefined {
   if (!isRecord(err)) return undefined
+  // These are Errors, so their message is a string.
+  const message = err['message'] as string
 
   if (err['isAuthError'] === true) {
-    return { code: 401, json: { message: err['message'] } }
+    return { code: 401, json: { message } }
   }
 
   const name = err['name']
 
   if (name === 'ValidationError') {
-    return { code: 400, json: { message: err['message'] } }
+    return { code: 400, json: { message } }
   }
 
   if (name === 'ProviderUserError') {
@@ -103,14 +108,14 @@ function errorToResponse(
       typeof err['statusCode'] === 'number' ? err['statusCode'] : undefined
     if (statusCode != null && statusCode >= 500) {
       // bad gateway i.e the provider APIs gateway
-      return { code: 502, json: { message: err['message'] } }
+      return { code: 502, json: { message } }
     }
     if (statusCode === 429) {
-      return { code: 429, json: { message: err['message'] } }
+      return { code: 429, json: { message } }
     }
     if (statusCode != null && statusCode >= 400) {
       // 424 Failed Dependency
-      return { code: 424, json: { message: err['message'] } }
+      return { code: 424, json: { message } }
     }
   }
 
@@ -128,7 +133,7 @@ function errorToResponse(
 
 export function respondWithError(
   err: unknown,
-  res: { status: (n: number) => { json: (v: unknown) => void } },
+  res: { status: (n: number) => { json: (v: ProviderErrorBody) => void } },
 ): boolean {
   const errResp = errorToResponse(err)
   if (errResp) {

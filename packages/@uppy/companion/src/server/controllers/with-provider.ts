@@ -6,14 +6,19 @@ import type Provider from '../provider/Provider.js'
 import { respondWithError } from '../provider/error.js'
 
 /**
- * Wraps a controller that needs the request's provider: answers 400 when there
+ * Wraps a controller that needs the request's provider, whose successful
+ * answers are `ResBody`: answers 400 when there
  * is none, and turns errors into responses with `respondWithError` (or passes
  * them on to Express). An error after the response has started (a streamed
  * body that broke off) or after the browser left has nothing left to answer,
  * so it is dropped.
  */
-export default function withProvider(
-  handler: (req: Request, res: Response, provider: Provider) => Promise<void>,
+export default function withProvider<ResBody = unknown>(
+  handler: (
+    req: Request,
+    res: Response<ResBody>,
+    provider: Provider,
+  ) => Promise<void>,
 ) {
   return async (
     req: Request,
