@@ -54,9 +54,9 @@ export type ProviderUserErrorBody =
  *   client should refresh it or reconnect.
  * - 424, 429, 502: `{ message }` with the provider's own message, for a 4xx,
  *   a 429 and a 5xx from the provider's API respectively.
- * - 500: `{ statusCode, body }`, the provider API's status and body, when an
- *   HTTP error escaped a provider's error handling. None of the recorded
- *   endpoints answer with it.
+ * - 500: `{ message?, statusCode, body }`, the provider API's status and body,
+ *   when an HTTP error escaped a provider's error handling. None of the
+ *   recorded endpoints answer with it.
  *
  * Some failures get a bare text/plain status body instead of JSON:
  * `Unauthorized` (401) without a valid `uppy-auth-token`; `Bad Request` (400)
@@ -67,4 +67,8 @@ export type ProviderUserErrorBody =
  */
 export type ProviderErrorBody =
   | ProviderUserErrorBody
-  | { statusCode: number | undefined; body: unknown }
+  | {
+      message?: string | undefined
+      statusCode: number | undefined
+      body: unknown
+    }
