@@ -1,3 +1,4 @@
+import type { PreAuthResponse } from '@uppy/companion-protocol'
 import type { Response } from 'express'
 
 import type { Request } from '../../types/express.js'
@@ -6,7 +7,10 @@ import * as tokenService from '../helpers/jwt.js'
 import { isRecord } from '../helpers/type-guards.js'
 import logger from '../logger.js'
 
-export default function preauth(req: Request, res: Response): void {
+export default function preauth(
+  req: Request,
+  res: Response<PreAuthResponse>,
+): void {
   const { body } = req
   if (!isRecord(body) || !Object.hasOwn(body, 'params') || !body['params']) {
     logger.info('invalid request data received', 'preauth.bad')

@@ -1,3 +1,7 @@
+import type {
+  ProviderErrorBody,
+  SimpleAuthResponse,
+} from '@uppy/companion-protocol'
 import type { NextFunction, Response } from 'express'
 
 import type { ProviderUserSession, Request } from '../../types/express.js'
@@ -27,7 +31,7 @@ function getTokenMaxAge(
 
 export default async function simpleAuth(
   req: Request,
-  res: Response,
+  res: Response<SimpleAuthResponse | ProviderErrorBody>,
   next: NextFunction,
 ): Promise<void> {
   const providerName = req.params['providerName']

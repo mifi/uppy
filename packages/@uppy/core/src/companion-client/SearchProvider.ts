@@ -1,3 +1,5 @@
+import type { SearchProviderListResponse } from '@uppy/companion-protocol'
+
 import type { Body, Meta, Uppy } from '../index.js'
 import type { Opts as RequestClientOpts } from './RequestClient.js'
 
@@ -40,7 +42,10 @@ export default class SearchProvider<
     return `${this.hostname}/search/${this.id}/get/${id}`
   }
 
-  search<ResBody>(text: string, queries?: string): Promise<ResBody> {
+  search<ResBody = SearchProviderListResponse>(
+    text: string,
+    queries?: string,
+  ): Promise<ResBody> {
     return this.get<ResBody>(
       `search/${this.id}/list?q=${encodeURIComponent(text)}${
         queries ? `&${queries}` : ''

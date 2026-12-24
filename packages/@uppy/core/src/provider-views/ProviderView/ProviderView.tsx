@@ -84,17 +84,6 @@ const getDefaultState = (
 
 type Optional<T, K extends keyof T> = Pick<Partial<T>, K> & Omit<T, K>
 
-/**
- * Shape of the responses Companion returns from its `list` and `search`
- * endpoints. The `Provider` methods are generic, so we pass this as the
- * expected response type at the call sites.
- */
-type ProviderListResponse = {
-  username: string
-  nextPagePath: string | null
-  items: CompanionFile[]
-}
-
 /** `node` and its ancestors below the root, nearest first. */
 function lineage(
   byId: Map<PartialTreeId, PartialTreeFile | PartialTreeFolder>,
@@ -823,13 +812,11 @@ export default class ProviderView<M extends Meta, B extends Body> {
     await this.#withAbort(async (signal) => {
       const scopePath =
         currentFolder.type === 'root' ? undefined : currentFolderId
-      const { items } = await this.provider.search<ProviderListResponse>(
-        searchString,
-        {
-          signal,
-          path: scopePath,
-        },
-      )
+      const response = await this.provider.search(searchString, {
+        signal,
+        path: scopePath,
+      })
+      const items = response.items
 
       // For each searched file, build the entire path (from the root all the way to the leaf node)
       // This is because we need to make sure all ancestor folders are present in the partialTree before we open the folder or check the file.
@@ -975,14 +962,14 @@ export default class ProviderView<M extends Meta, B extends Body> {
       let currentPagePath = folderId
       let currentItems: CompanionFile[] = []
       do {
-        const { username, nextPagePath, items } =
-          await this.provider.list<ProviderListResponse>(currentPagePath, {
-            signal,
-          })
+        const { username, nextPagePath, items } = await this.provider.list(
+          currentPagePath,
+          { signal },
+        )
         // It's important to set the username during one of our first fetches
         this.plugin.setPluginState({ username })
 
-        currentPagePath = nextPagePath
+        currentPagePath = nextPagePath ?? null
         currentItems = currentItems.concat(items)
         this.setLoading(
           this.plugin.uppy.i18n('loadedXFiles', {
@@ -1015,19 +1002,15 @@ export default class ProviderView<M extends Meta, B extends Body> {
   async logout(): Promise<void> {
     this.#selectionRoots.clear()
     await this.#withAbort(async (signal) => {
-      const res = await this.provider.logout<{
-        ok: boolean
-        revoked: boolean
-        manual_revoke_url: string
-      }>({
-        signal,
-      })
+      const res = await this.provider.logout({ signal })
       // res.ok is from the JSON body, not to be confused with Response.ok
       if (res.ok) {
         if (!res.revoked) {
           const message = this.plugin.uppy.i18n('companionUnauthorizeHint', {
             provider: this.plugin.title,
-            url: res.manual_revoke_url,
+            // Missing when there was no session to revoke, or when Zoom's
+            // revoke failed; this has always shown the hint anyway.
+            url: res.manual_revoke_url as string,
           })
           this.plugin.uppy.info(message, 'info', 7000)
         }
@@ -1093,8 +1076,10 @@ export default class ProviderView<M extends Meta, B extends Body> {
       let loaded = false
       this.isHandlingScroll = true
       await this.#withAbort(async (signal) => {
-        const { nextPagePath, items } =
-          await this.provider.list<ProviderListResponse>(pagePath, { signal })
+        const { nextPagePath = null, items } = await this.provider.list(
+          pagePath,
+          { signal },
+        )
         const current = this.plugin.getPluginState()
         if (signal.aborted || current.currentFolderId !== currentFolderId)
           return

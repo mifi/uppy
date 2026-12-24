@@ -90,7 +90,9 @@
           />
           <div class="truncate">{{ item.data.name }}</div>
           <p class="text-gray-500 text-sm ml-auto min-w-28 text-right">
-            {{ dtf.format(new Date(item.data.modifiedDate)) }}
+            <template v-if="item.data.modifiedDate">
+              {{ dtf.format(new Date(item.data.modifiedDate)) }}
+            </template>
           </p>
         </li>
 

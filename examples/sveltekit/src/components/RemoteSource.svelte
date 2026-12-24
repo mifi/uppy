@@ -113,7 +113,9 @@ function setFolderCheckboxIndeterminate(
               {/if}
               <div class="truncate">{item.data.name}</div>
               <p class="text-gray-500 text-sm ml-auto min-w-28 text-right">
-                {dtf.format(new Date(item.data.modifiedDate))}
+                {#if item.data.modifiedDate}
+                  {dtf.format(new Date(item.data.modifiedDate))}
+                {/if}
               </p>
             </li>
           {:else if item.type === 'folder'}

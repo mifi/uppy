@@ -1,0 +1,61 @@
+{
+  "description": "WebDAV's simple auth errors, which need no WebDAV server. Never change a recorded response: old Uppy versions depend on it. Add cases instead.",
+  "now": "2026-01-01T00:00:00.000Z",
+  "cases": [
+    {
+      "name": "simple-auth: no form",
+      "note": "An error with only a `message`, shown verbatim.",
+      "request": {
+        "method": "POST",
+        "path": "/webdav/simple-auth",
+        "body": {}
+      },
+      "response": {
+        "status": 400,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "message": "Invalid request body"
+        }
+      }
+    },
+    {
+      "name": "simple-auth: an invalid URL",
+      "note": "A code that replaces a message older clients showed, so both are sent.",
+      "request": {
+        "method": "POST",
+        "path": "/webdav/simple-auth",
+        "body": {
+          "form": {
+            "webdavUrl": "example.com"
+          }
+        }
+      },
+      "response": {
+        "status": 400,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "code": "WEBDAV_INVALID_URL",
+          "message": "Enter a valid WebDAV URL"
+        }
+      }
+    },
+    {
+      "name": "simple-auth: no body",
+      "request": {
+        "method": "POST",
+        "path": "/webdav/simple-auth"
+      },
+      "response": {
+        "status": 400,
+        "headers": {
+          "content-type": "text/plain; charset=utf-8"
+        },
+        "text": "Bad Request"
+      }
+    }
+  ]
+}

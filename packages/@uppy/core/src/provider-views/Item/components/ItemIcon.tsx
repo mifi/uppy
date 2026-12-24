@@ -44,7 +44,7 @@ function VideoIcon() {
 }
 
 type ItemIconProps = {
-  itemIconString: string
+  itemIconString: string | null | undefined
   alt?: string
 }
 
@@ -52,7 +52,7 @@ export default function ItemIcon({
   itemIconString,
   alt = undefined,
 }: ItemIconProps): h.JSX.Element | null {
-  if (itemIconString === null) return null
+  if (itemIconString == null) return null
 
   switch (itemIconString) {
     case 'file':

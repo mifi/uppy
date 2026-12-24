@@ -1,0 +1,315 @@
+{
+  "description": "A Companion-native provider's JSON endpoints: the S3 provider's simple auth, list and logout. Never change a recorded response: old Uppy versions depend on it. Add cases instead.",
+  "env": {
+    "COMPANION_S3_PROVIDER_BUCKET": "files",
+    "COMPANION_S3_PROVIDER_REGION": "us-east-1",
+    "COMPANION_S3_PROVIDER_KEY": "test_key",
+    "COMPANION_S3_PROVIDER_SECRET": "test_secret"
+  },
+  "now": "2026-01-01T00:00:00.000Z",
+  "cases": [
+    {
+      "name": "simple-auth: a bucket session",
+      "note": "The token is encrypted with a random IV.",
+      "varies": ["uppyAuthToken"],
+      "request": {
+        "method": "POST",
+        "path": "/s3/simple-auth",
+        "body": {
+          "form": {}
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "uppyAuthToken": "a4cdf2d7c7fbe0a304c7d508a313a41eos1FRpEvwzEYGxNar82yhwzpU7AgQYyyD7Hw1y6eHGFNNDDk7h7pEe80rzA6oRnqtsidrLYBmTm3BbBchMSWsCUKc1E9f5emsD0WZ88VRqeTPkcPeqZ0faPlbTGa6j0hTAyM4pbcXW_S1m7e_6UtdxBrAzeMDCuEuoh_sg-YTIF6Bww-xdXML_c7aBHwy3IDHufykSYzSqjbrTin2GJXh3kT4bIgkPTtDkakhrVBD-Eqp_qIwf7MoEoffz_lI_vM4UCVhiC4paMnu2BD57l1eK7SuAdWvD9KFXhCFk7S8evk-cjxPHhYdUIlj3YFK-0F"
+        }
+      }
+    },
+    {
+      "name": "list: the root, first page",
+      "note": "`session` tells the client what the session may do.",
+      "authToken": {
+        "s3": {
+          "bucket": "files",
+          "prefix": "",
+          "write": true
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/s3/list/"
+      },
+      "aws": {
+        "ListObjectsV2Command": {
+          "CommonPrefixes": [
+            {
+              "Prefix": "photos/"
+            }
+          ],
+          "Contents": [
+            {
+              "Key": "notes.txt",
+              "Size": 1024,
+              "LastModified": {
+                "$date": "2025-12-01T10:00:00.000Z"
+              }
+            },
+            {
+              "Key": "clip.mp4",
+              "Size": 4096,
+              "LastModified": {
+                "$date": "2025-12-01T11:00:00.000Z"
+              }
+            }
+          ],
+          "IsTruncated": true,
+          "NextContinuationToken": "next/token"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "items": [
+            {
+              "isFolder": true,
+              "icon": "folder",
+              "id": "photos%2F",
+              "name": "photos",
+              "requestPath": "photos%2F"
+            },
+            {
+              "isFolder": false,
+              "icon": "file",
+              "id": "notes.txt",
+              "name": "notes.txt",
+              "requestPath": "notes.txt",
+              "modifiedDate": "2025-12-01T10:00:00.000Z",
+              "mimeType": "text/plain",
+              "size": 1024,
+              "thumbnail": null
+            },
+            {
+              "isFolder": false,
+              "icon": "video",
+              "id": "clip.mp4",
+              "name": "clip.mp4",
+              "requestPath": "clip.mp4",
+              "modifiedDate": "2025-12-01T11:00:00.000Z",
+              "mimeType": "video/mp4",
+              "size": 4096,
+              "thumbnail": null
+            }
+          ],
+          "nextPagePath": "?cursor=next%2Ftoken",
+          "username": "files",
+          "session": {
+            "bucket": "files",
+            "prefix": "",
+            "canWrite": true,
+            "supportsMoveFolder": false
+          }
+        }
+      }
+    },
+    {
+      "name": "list: the next page",
+      "authToken": {
+        "s3": {
+          "bucket": "files",
+          "prefix": "",
+          "write": true
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/s3/list/?cursor=next%2Ftoken"
+      },
+      "aws": {
+        "ListObjectsV2Command": {
+          "Contents": [
+            {
+              "Key": "z.txt",
+              "Size": 1,
+              "LastModified": {
+                "$date": "2025-12-01T12:00:00.000Z"
+              }
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "items": [
+            {
+              "isFolder": false,
+              "icon": "file",
+              "id": "z.txt",
+              "name": "z.txt",
+              "requestPath": "z.txt",
+              "modifiedDate": "2025-12-01T12:00:00.000Z",
+              "mimeType": "text/plain",
+              "size": 1,
+              "thumbnail": null
+            }
+          ],
+          "nextPagePath": null,
+          "username": "files",
+          "session": {
+            "bucket": "files",
+            "prefix": "",
+            "canWrite": true,
+            "supportsMoveFolder": false
+          }
+        }
+      }
+    },
+    {
+      "name": "list: a folder",
+      "authToken": {
+        "s3": {
+          "bucket": "files",
+          "prefix": "",
+          "write": true
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/s3/list/photos%2F"
+      },
+      "aws": {
+        "ListObjectsV2Command": {
+          "Contents": [
+            {
+              "Key": "photos/",
+              "Size": 0
+            },
+            {
+              "Key": "photos/cat.jpg",
+              "Size": 2048,
+              "LastModified": {
+                "$date": "2025-12-02T10:00:00.000Z"
+              }
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "items": [
+            {
+              "isFolder": false,
+              "icon": "file",
+              "id": "photos%2Fcat.jpg",
+              "name": "cat.jpg",
+              "requestPath": "photos%2Fcat.jpg",
+              "modifiedDate": "2025-12-02T10:00:00.000Z",
+              "mimeType": "image/jpeg",
+              "size": 2048,
+              "thumbnail": null
+            }
+          ],
+          "nextPagePath": null,
+          "username": "files",
+          "session": {
+            "bucket": "files",
+            "prefix": "",
+            "canWrite": true,
+            "supportsMoveFolder": false
+          }
+        }
+      }
+    },
+    {
+      "name": "list: S3 fails",
+      "authToken": {
+        "s3": {
+          "bucket": "files",
+          "prefix": "",
+          "write": true
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/s3/list/"
+      },
+      "aws": {
+        "ListObjectsV2Command": {
+          "$error": {
+            "name": "AccessDenied",
+            "message": "Access Denied",
+            "httpStatusCode": 403
+          }
+        }
+      },
+      "response": {
+        "status": 400,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "code": "S3_REQUEST_FAILED"
+        }
+      }
+    },
+    {
+      "name": "list: a stale session",
+      "authToken": {
+        "s3": {
+          "bucket": "other",
+          "prefix": "",
+          "write": true
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/s3/list/"
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "message": "HTTP 401: invalid access token detected by Provider"
+        }
+      }
+    },
+    {
+      "name": "logout",
+      "note": "Logout is for OAuth providers only: a bare 400. The client forgets the token itself.",
+      "authToken": {
+        "s3": {
+          "bucket": "files",
+          "prefix": "",
+          "write": true
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/s3/logout"
+      },
+      "response": {
+        "status": 400,
+        "headers": {
+          "content-type": "text/plain; charset=utf-8"
+        },
+        "text": "Bad Request"
+      }
+    }
+  ]
+}

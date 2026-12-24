@@ -1,8 +1,9 @@
+import type { SearchProviderListResponse } from '@uppy/companion-protocol'
+
 import type {
   ProviderDownloadOptions,
   ProviderDownloadResponse,
   ProviderListOptions,
-  ProviderListResponse,
 } from '../Provider.js'
 
 import got from 'got'
@@ -43,7 +44,7 @@ export default class Unsplash extends Provider<UnsplashUserSession> {
   override list({
     providerUserSession: { accessToken: token },
     query,
-  }: ProviderListOptions<UnsplashUserSession>): Promise<ProviderListResponse> {
+  }: ProviderListOptions<UnsplashUserSession>): Promise<SearchProviderListResponse> {
     const q = typeof query?.['q'] === 'string' ? query['q'] : undefined
     if (!q) {
       throw new ProviderApiError('Search query missing', 400)

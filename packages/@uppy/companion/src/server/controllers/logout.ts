@@ -1,3 +1,7 @@
+import type {
+  LogoutResponse,
+  ProviderErrorBody,
+} from '@uppy/companion-protocol'
 import type { NextFunction, Response } from 'express'
 
 import type { Request } from '../../types/express.js'
@@ -7,7 +11,7 @@ import { respondWithError } from '../provider/error.js'
 
 export default async function logout(
   req: Request,
-  res: Response,
+  res: Response<LogoutResponse | ProviderErrorBody>,
   next: NextFunction,
 ): Promise<void> {
   // Drop the whole OAuth session: Grant skips its state check when `state` is
