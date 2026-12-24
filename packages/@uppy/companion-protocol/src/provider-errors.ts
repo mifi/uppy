@@ -42,7 +42,8 @@ export type ProviderErrorCode =
  * codes with typed metadata for every Companion error, not only provider ones.
  */
 export type ProviderUserErrorBody =
-  | { code: ProviderErrorCode; message?: string }
+  // `string & {}`: custom providers may report codes of their own.
+  | { code: ProviderErrorCode | (string & {}); message?: string }
   | { message: string; code?: undefined }
 
 /**
