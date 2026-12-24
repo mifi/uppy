@@ -11,6 +11,8 @@ import Uppy from '../../lib/index.js'
 
 export interface WireCase {
   name: string
+  /** Companion's wire test sends a token when this is set. */
+  authToken?: unknown
   request: { method: string; path: string; body?: unknown }
   response?: { status: number; body?: unknown; text?: string }
 }
@@ -18,6 +20,8 @@ export interface WireCase {
 export interface SentRequest {
   method: string
   path: string
+  authToken: string | null
+  contentType: string | null
   body: string
 }
 
@@ -39,10 +43,14 @@ export function replay(cases: WireCase[], name: string) {
   network.use(
     http.all(`${companion}/*`, async ({ request: req }) => {
       const url = new URL(req.url)
+      const body = await req.text()
       sent.push({
         method: req.method,
         path: `${url.pathname}${url.search}`,
-        body: await req.text(),
+        authToken: req.headers.get('uppy-auth-token'),
+        // what tells Companion how to read the body
+        contentType: body ? req.headers.get('content-type') : null,
+        body,
       })
       return response.body === undefined
         ? new HttpResponse(response.text ?? null, { status: response.status })
@@ -54,6 +62,9 @@ export function replay(cases: WireCase[], name: string) {
   const expected: SentRequest = {
     method: request.method,
     path: request.path,
+    // the token `uppyWithPlugin`'s storage holds
+    authToken: c.authToken === undefined ? null : 'token',
+    contentType: request.body === undefined ? null : 'application/json',
     body: request.body === undefined ? '' : JSON.stringify(request.body),
   }
   return { sent, expected, response: response.body }
@@ -61,12 +72,12 @@ export function replay(cases: WireCase[], name: string) {
 
 /**
  * An Uppy with a provider plugin `id`, which has what `Provider` needs of
- * one: token storage, holding a token.
+ * one: token storage, holding `token` (none before the user logs in).
  */
-export function uppyWithPlugin(id: string) {
+export function uppyWithPlugin(id: string, token: string | null = 'token') {
   class ProviderPlugin extends BasePlugin<any, any, any> {
     storage = {
-      getItem: () => 'token',
+      getItem: () => token,
       setItem: () => {},
       removeItem: () => {},
     }

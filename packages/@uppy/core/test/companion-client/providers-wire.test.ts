@@ -39,7 +39,7 @@ const provider = (
   })
 
 const simpleAuthProvider = (id: string) =>
-  new SimpleAuthProvider(uppyWithPlugin(id), {
+  new SimpleAuthProvider(uppyWithPlugin(id, null), {
     companionUrl: companion,
     provider: id,
     pluginId: id,
